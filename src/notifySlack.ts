@@ -125,7 +125,15 @@ async function postSlackMessage(
         Authorization: `Bearer ${botToken}`,
         "Content-Type": "application/json; charset=utf-8",
       },
-      body: JSON.stringify({ channel, blocks, text: fallbackText }),
+      body: JSON.stringify({
+        channel,
+        blocks,
+        text: fallbackText,
+        // The message already links to the deck. A preview card under every
+        // note is noise.
+        unfurl_links: false,
+        unfurl_media: false,
+      }),
       signal: AbortSignal.timeout(5000),
     });
     const data = (await res.json()) as { ok?: boolean; error?: string };
@@ -181,11 +189,22 @@ export async function notifySlackMention(
   const mentionLine =
     mentionTokens.length > 0 ? mentionTokens.join(", ") : "*someone*";
 
-  // Strip internal `<@email>` tokens from the body — Slack would render
-  // them as literal text and they look ugly — THEN escape, so a body that
-  // contains literal `<`, `>` or `&` can't forge links or mentions.
+  // Show `<@email>` tokens as the person's name (an email reads as a broken
+  // mention in Slack) — THEN escape, so neither a name nor a body containing
+  // literal `<`, `>` or `&` can forge links or mentions.
+  const nameByEmail = new Map(
+    mentionedEmails.map((email, i) => [
+      email.toLowerCase(),
+      mentionedDisplay[i] ?? email,
+    ])
+  );
   const body = escapeSlack(
-    comment.body.replace(/<@([^>\s]+)>/g, "@$1").slice(0, 500)
+    comment.body
+      .replace(
+        /<@([^>\s]+)>/g,
+        (_, email: string) => `@${nameByEmail.get(email.toLowerCase()) ?? email}`
+      )
+      .slice(0, 500)
   );
 
   // fallbackText is plain notification text; escape the user-supplied
@@ -240,7 +259,7 @@ export async function notifySlackMention(
       type: "section",
       text: {
         type: "mrkdwn",
-        text: `You were mentioned in *${safeDeckTitle}* — slide \`${comment.slideId}\``,
+        text: `You were mentioned in *${safeDeckTitle}*`,
       },
     },
     {

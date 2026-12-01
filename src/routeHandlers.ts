@@ -126,6 +126,15 @@ export function resolveDeckBaseUrl(req: NextRequest): string {
   return `${proto}://${host}/`;
 }
 
+/** "paths-trial" → "Paths Trial". */
+function readableDeckTitle(deckId: string): string {
+  return deckId
+    .split("-")
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+}
+
 // ─── Comments collection ───────────────────────────────────────────────
 
 export async function GET(req: NextRequest) {
@@ -299,11 +308,11 @@ export async function POST(req: NextRequest) {
 
         await notifySlackMention({
           comment,
-          // Chrome stays neutral on the host's content schema — we use
-          // deckId as a stable identifier. Hosts that want a friendlier
-          // title in Slack can wrap the route handler and override this.
-          deckTitle: deckId,
-          deckUrl: resolveDeckBaseUrl(req),
+          // Chrome stays neutral on the host's content schema, so the title
+          // is the deck id made readable: "paths-trial" → "Paths Trial".
+          deckTitle: readableDeckTitle(deckId),
+          // Straight to the slide the note is on.
+          deckUrl: `${resolveDeckBaseUrl(req)}#${encodeURIComponent(slideId)}`,
           mentionedEmails: mentions,
           mentionedDisplay,
         });
