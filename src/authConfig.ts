@@ -83,6 +83,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         // or the owner allowlist. Only set on the initial sign-in (when
         // `profile` is present); it rides the JWT thereafter.
         token.isVerifiedTeam = profileIsVerifiedTeam(profile);
+        // Whether Google itself has verified this address. A host that lets
+        // people in by email (a staging invite list) must check this: an
+        // unverified Google account can carry somebody else's address.
+        token.emailVerified =
+          (profile as { email_verified?: unknown }).email_verified === true;
       }
       return token;
     },
