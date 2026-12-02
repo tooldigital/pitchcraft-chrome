@@ -244,7 +244,7 @@ The site's PUSH button stays, and stays the only way to push, until `/notes` and
 
 ### 5.2 In flight or rough edges
 
-- 🟡 **Work moving into Claude desktop (§1, §4).** `/deck` exists. `/notes`, `/push` and the two copies are not built. Everything in §5.1 that changes or publishes from the site still works until §4.3 is met.
+- 🟡 **Work moving into Claude desktop (§1, §4).** `/deck` exists. New decks start as two copies (§4.1). `/push` works (shows the change, asks, moves production; `/push <deck> back` undoes) and has been proven on a test deck, not yet on a real one. `/notes` is not built. Everything in §5.1 that changes or publishes from the site still works until §4.3 is met.
 - ✅ Instant content edits (retiring, §2.1) — copy feedback → Claude API → Redis content overlay, applied at render time. The fast path that replaces the GitHub round-trip for one-line copy changes; live in staging, baked on PUSH.
 - 🟡 Element-anchor highlight-on-thread-hover — hovering an element-anchored thread highlights its pin (at the element's center) but not yet the element outline itself. Minor polish.
 - 🟡 Inspect-element tagging covers the standard content slides (Cover, Statement, Bullets, Proof, Quote, Section Divider, Case Study); the bespoke "Tool" upfront slides aren't tagged yet (they fall back to point pins). Tag incrementally with `data-anchor`.
@@ -398,8 +398,9 @@ When a change is proposed, ask which layer it belongs in. If the answer is "Deck
 | Comment system (CRUD, threads, pins)   | ✅ Shipped        |                                                    |
 | Mentions + Slack DMs                   | ✅ Shipped        | DM mode (no shared channel) default                |
 | Triage queue + Send to Claude          | 🟡 Retiring       | Comes out when §4.3 is met                         |
-| Staging and production as two copies   | ⬜ Not built      | §4.1; the factory first (§9.2)                     |
-| `/notes`, `/push` in Claude            | ⬜ Not built      | §4; `/notes` needs §9.1 answered                   |
+| Staging and production as two copies   | ✅ New decks      | §4.1; live decks move only if still being worked on |
+| `/push` in Claude                      | 🟡 Built          | §4.2; proven on a test deck, not yet a real one    |
+| `/notes` in Claude                     | ⬜ Not built      | §4; needs §9.1 answered                            |
 | Claude Code GitHub Action integration  | 🟡 Retiring       | With Send to Claude                                |
 | PUSH snapshot gate                     | 🟡 Retiring       | Replaced by §4.1; per-deck `published` key in Redis |
 | Factory script                         | ✅ Working        | Inc. CF DNS, Railway env, custom domain, PR setup  |
