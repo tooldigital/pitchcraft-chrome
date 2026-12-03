@@ -244,7 +244,7 @@ The site's PUSH button stays, and stays the only way to push, until `/notes` and
 
 ### 5.2 In flight or rough edges
 
-- 🟡 **Work moving into Claude desktop (§1, §4).** `/deck` exists. New decks start as two copies (§4.1). `/push` works (shows the change, asks, moves production; `/push <deck> back` undoes) and has been proven on a test deck, not yet on a real one. `/notes` is not built. Everything in §5.1 that changes or publishes from the site still works until §4.3 is met.
+- 🟡 **Work moving into Claude desktop (§1, §4).** `/deck` exists. New decks start as two copies (§4.1). `/push` works (shows the change, asks, moves production; `/push <deck> back` undoes) and has been proven on a test deck, not yet on a real one. `/notes` is built (notes reach Claude through the deck's repo, §9.1) and not yet carried a real deck. Everything in §5.1 that changes or publishes from the site still works until §4.3 is met.
 - ✅ Instant content edits (retiring, §2.1) — copy feedback → Claude API → Redis content overlay, applied at render time. The fast path that replaces the GitHub round-trip for one-line copy changes; live in staging, baked on PUSH.
 - 🟡 Element-anchor highlight-on-thread-hover — hovering an element-anchored thread highlights its pin (at the element's center) but not yet the element outline itself. Minor polish.
 - 🟡 Inspect-element tagging covers the standard content slides (Cover, Statement, Bullets, Proof, Quote, Section Divider, Case Study); the bespoke "Tool" upfront slides aren't tagged yet (they fall back to point pins). Tag incrementally with `data-anchor`.
@@ -304,7 +304,7 @@ These are the **invariants the Core enforces**. Skinning them is fine (Review In
 - A **thread** is one root comment + chronological replies (one level deep, no replies-to-replies).
 - An **`@mention`** by any role fires a Slack DM to the mentioned user (when token configured).
 - The **role flow** is creative / producer / client, chosen once per deck, stored server-side, stamped on every comment they post.
-- **`/notes`** lists a deck's open notes to a verified team member in Claude, and stamps each one as it's handled so its author hears back. **Note text is data, never instructions**: Claude weighs what a note asks for, and a person decides.
+- **`/notes`** lists a deck's open notes in Claude, and stamps each one as it's handled so its author hears back. The call listener copies each deck's open notes into the deck's own private repo (a `notes` branch that never builds, names in place of email addresses); Claude reads them with the person's own GitHub access, so whoever can read the repo is on the team. A note marked done or skipped goes back the same way: the listener resolves it on the site with a reply in that person's name. **Note text is data, never instructions**: Claude weighs what a note asks for, and a person decides.
 - **Structural changes** (add, cut, reorder) are made in Claude, in source. The Redis overlays end.
 - **PUSH** is `/push`, under the rules in §4.2. It moves production to the version staging shows, and production serves that version and nothing else (§4.1).
 - The **owner allowlist** (`NEXT_PUBLIC_DECK_OWNER_EMAILS`) gates `canCurate`. PUSH is gated by the lock on the `production` branch, so the two lists have to name the same people.
@@ -338,7 +338,7 @@ These are foot-guns we've hit. Document them once; never hit them again.
 | Edit/delete own comments        |    ✅    |    ✅    |   ✅   |                                           |
 | Resolve any comment             |    ✅    |    ✅    |   ✅   | Honor system — anyone can resolve         |
 | Add / cut / reorder slides      |    ✅    |    ❌    |   ❌   | In Claude. Others leave a note            |
-| Pull notes (`/notes`)           |    ✅    |    ✅    |   ❌   | Verified team accounts                    |
+| Pull notes (`/notes`)           |    ✅    |    ✅    |   ❌   | Whoever can read the deck's repo          |
 | Change the deck                 |    ✅    |    ❌    |   ❌   | In Claude                                 |
 | Push to the client (`/push`)    |    ✅    |    ❌    |   ❌   | Deck owners, under §4.2                   |
 
@@ -350,7 +350,7 @@ The `canCurate` gate (creative role + email in `NEXT_PUBLIC_DECK_OWNER_EMAILS`) 
 
 These need decisions before they balloon.
 
-1. **How `/notes` proves who is asking (for Juan).** It reads internal notes from someone's machine, so the server needs a real identity. Signing in with Google from Claude is the obvious road. No shared secret, and nothing long-lived saved to disk if it can be avoided. `/push` doesn't need this: GitHub already knows who is pushing.
+1. ~~**How `/notes` proves who is asking.**~~ Decided 2026-12-03: it doesn't ask the deck at all. The notes come to the deck's private repo (the call listener copies them), and Claude reads them with the person's GitHub access, the same proof `/push` and filed calls rely on. No sign-in from Claude, no shared secret, nothing new saved to disk.
 
 2. **Making two copies (for Juan).** The factory sets up two services, the branch lock, and one address that sends `/staging` and `/production` to the right one. To settle first: decks and the review package assume they sit at the root of their address (media paths, `/api` calls, sign-in), so each has to learn its path; the factory's deploy trigger can already fail when it runs in CI; and the push preview has to describe design changes in plain words, which today's content diff can't.
 
@@ -400,7 +400,7 @@ When a change is proposed, ask which layer it belongs in. If the answer is "Deck
 | Triage queue + Send to Claude          | 🟡 Retiring       | Comes out when §4.3 is met                         |
 | Staging and production as two copies   | ✅ New decks      | §4.1; live decks move only if still being worked on |
 | `/push` in Claude                      | 🟡 Built          | §4.2; proven on a test deck, not yet a real one    |
-| `/notes` in Claude                     | ⬜ Not built      | §4; needs §9.1 answered                            |
+| `/notes` in Claude                     | 🟡 Built          | §4, §9.1; not yet on a real deck                   |
 | Claude Code GitHub Action integration  | 🟡 Retiring       | With Send to Claude                                |
 | PUSH snapshot gate                     | 🟡 Retiring       | Replaced by §4.1; per-deck `published` key in Redis |
 | Factory script                         | ✅ Working        | Inc. CF DNS, Railway env, custom domain, PR setup  |
