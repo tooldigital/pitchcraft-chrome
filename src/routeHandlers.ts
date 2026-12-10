@@ -24,8 +24,16 @@ export function isValidDeckId(deckId: unknown): deckId is string {
     typeof deckId === "string" &&
     deckId.length > 0 &&
     deckId.length <= 100 &&
-    DECK_ID_RE.test(deckId)
+    DECK_ID_RE.test(deckId) &&
+    isHostDeck(deckId)
   );
+}
+
+// Redis is shared by every deck, so a deck's routes answer only for its own
+// id. Without this, any open deck reads every other deck by changing ?deckId.
+function isHostDeck(deckId: string): boolean {
+  const host = process.env.NEXT_PUBLIC_DECK_ID;
+  return !host || deckId === host;
 }
 
 /**
@@ -816,9 +824,8 @@ export async function caseStudiesPATCH(req: NextRequest) {
 
 // ─── Publish — deck-level snapshot gate for the production view ──────
 //
-// `GET` is public — both staging and production read the snapshot to
-// render the live header ("last published 2h ago") and to source the
-// production deck content respectively.
+// `GET` is public but returns only when and by whom the snapshot was taken,
+// for the live header ("last published 2h ago").
 //
 // `POST` is creative-only (reuses canCurate's permission
 // gate — the same allowlist that controls slide-status writes). Body
@@ -831,7 +838,12 @@ export async function publishGET(req: NextRequest) {
   if (!isValidDeckId(deckId)) {
     return NextResponse.json({ error: "invalid deckId" }, { status: 400 });
   }
-  const published = await getStore().getPublishedContent(deckId);
+  // Metadata only: the production view reads the snapshot on the server,
+  // so the content itself never needs to leave it.
+  const snapshot = await getStore().getPublishedContent(deckId);
+  const published = snapshot
+    ? { publishedAt: snapshot.publishedAt, publishedBy: snapshot.publishedBy }
+    : null;
   return NextResponse.json({ published });
 }
 
