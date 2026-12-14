@@ -19,7 +19,7 @@ What this package does *not* own: Deck Skin (slides, slide types, deck typograph
 - **State / hooks**: `CommentsProvider`, `useCommentsForSlide`, `useCurrentUser`, `useDeckUsers`, `useSlideStatuses`, `useReorder`, `useSlideMutations`
 - **Server**: `routeHandlers` (re-exported so the host's `app/api/...` is a one-liner), `authConfig`, `store`
 - **Tokens**: surface recipes (`PANEL_SURFACE`, `INPUT_BASE`, `CHROME_PILL_BASE/HOVER`, etc.) and motion (`CHROME_DURATION`, `CHROME_EASE`)
-- **Permissions**: `canEditSlideStatus`, `canReorderSlides`, `deckOwnerEmails`
+- **Permissions**: `canCurate`, `canReorderSlides` (pure; they take `{ isVerifiedTeam, isOwner }` from the server). The owner list (`DECK_OWNER_EMAILS`) is read only in `owners.ts`, which browser code never imports.
 - **Pure helpers**: `applyReorder` (overlay → ordered slides)
 
 ## Two entry points: `.` and `./server`
@@ -63,6 +63,10 @@ When wiring host code:
 - `SlideStatusPill` — the integration layer in the deck that consumes `useSlideStatuses` + `canEditSlideStatus` + `CHROME_PILL_BASE`. It knows about `DeckSlide`; the chrome doesn't.
 - Per-deck content (deck.content.ts).
 - Brand tokens for the deck (slide typography, primary colors used in slides).
+
+## Tests
+
+`npm test` (vitest) covers the pure modules: `owners`, `permissions`, `deckId`; it needs only vitest, so `.npmrc` still keeps every peer out of this folder. The full typecheck runs from a host that supplies the peers: in the 2.0 template, `npm run typecheck -w @project/deck` checks this source through the `file:` link.
 
 ## Versioning
 

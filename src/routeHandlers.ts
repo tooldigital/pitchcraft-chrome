@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth, sessionIsVerifiedTeam } from "./authConfig";
+import { auth, sessionIsDeckOwner, sessionIsVerifiedTeam } from "./authConfig";
 import { notifySlackMention } from "./notifySlack";
 import {
   canCurate,
@@ -9,32 +9,8 @@ import {
 import { getStore } from "./store";
 import type { Comment, CommentAnchor, CommentRole, CommentStatus } from "./types";
 
-/**
- * deckId is interpolated directly into Redis key namespaces
- * (`comments:{deckId}:…`). A deckId containing `:` (or other separators)
- * could collide with or escape its namespace on a shared Redis. Decks are
- * created by the factory from a URL-safe slug, so a strict slug regex is
- * the right shape. Validate at every route entry before the value can
- * reach the store.
- */
-const DECK_ID_RE = /^[a-z0-9][a-z0-9-]*$/;
-
-export function isValidDeckId(deckId: unknown): deckId is string {
-  return (
-    typeof deckId === "string" &&
-    deckId.length > 0 &&
-    deckId.length <= 100 &&
-    DECK_ID_RE.test(deckId) &&
-    isHostDeck(deckId)
-  );
-}
-
-// Redis is shared by every deck, so a deck's routes answer only for its own
-// id. Without this, any open deck reads every other deck by changing ?deckId.
-function isHostDeck(deckId: string): boolean {
-  const host = process.env.NEXT_PUBLIC_DECK_ID;
-  return !host || deckId === host;
-}
+export { isValidDeckId } from "./deckId";
+import { isValidDeckId } from "./deckId";
 
 /**
  * Pull `<@email>` tokens out of a comment body, dedupe, lowercase.
@@ -168,6 +144,7 @@ export async function GET(req: NextRequest) {
   if (session?.user?.email) {
     isTeam = isVerifiedTeamIdentity(session.user.email, {
       isVerifiedTeam: sessionIsVerifiedTeam(session),
+      isOwner: sessionIsDeckOwner(session),
     });
   }
 
@@ -374,7 +351,10 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: "invalid deckId" }, { status: 400 });
   }
 
-  const teamCtx = { isVerifiedTeam: sessionIsVerifiedTeam(session) };
+  const teamCtx = {
+    isVerifiedTeam: sessionIsVerifiedTeam(session),
+    isOwner: sessionIsDeckOwner(session),
+  };
 
   // PATCH modes: body edit (own comment only), queue toggle
   // (creative-only), audience toggle (creative-only), or status change.
@@ -551,6 +531,7 @@ export async function mePOST(req: NextRequest) {
   if (effectiveRole !== "client") {
     const isTeam = isVerifiedTeamIdentity(session.user.email, {
       isVerifiedTeam: sessionIsVerifiedTeam(session),
+      isOwner: sessionIsDeckOwner(session),
     });
     if (!isTeam) {
       effectiveRole = "client";
@@ -635,6 +616,7 @@ export async function reorderPATCH(req: NextRequest) {
   if (
     !canReorderSlides(session.user.email, userRecord?.role, {
       isVerifiedTeam: sessionIsVerifiedTeam(session),
+      isOwner: sessionIsDeckOwner(session),
     })
   ) {
     return NextResponse.json({ error: "not authorized" }, { status: 403 });
@@ -660,6 +642,7 @@ export async function reorderDELETE(req: NextRequest) {
   if (
     !canReorderSlides(session.user.email, userRecord?.role, {
       isVerifiedTeam: sessionIsVerifiedTeam(session),
+      isOwner: sessionIsDeckOwner(session),
     })
   ) {
     return NextResponse.json({ error: "not authorized" }, { status: 403 });
@@ -718,6 +701,7 @@ export async function accentPATCH(req: NextRequest) {
   if (
     !canCurate(session.user.email, userRecord?.role, {
       isVerifiedTeam: sessionIsVerifiedTeam(session),
+      isOwner: sessionIsDeckOwner(session),
     })
   ) {
     return NextResponse.json({ error: "not authorized" }, { status: 403 });
@@ -747,6 +731,7 @@ export async function accentDELETE(req: NextRequest) {
   if (
     !canCurate(session.user.email, userRecord?.role, {
       isVerifiedTeam: sessionIsVerifiedTeam(session),
+      isOwner: sessionIsDeckOwner(session),
     })
   ) {
     return NextResponse.json({ error: "not authorized" }, { status: 403 });
@@ -813,6 +798,7 @@ export async function caseStudiesPATCH(req: NextRequest) {
   if (
     !canReorderSlides(session.user.email, userRecord?.role, {
       isVerifiedTeam: sessionIsVerifiedTeam(session),
+      isOwner: sessionIsDeckOwner(session),
     })
   ) {
     return NextResponse.json({ error: "not authorized" }, { status: 403 });
@@ -871,13 +857,14 @@ export async function publishPOST(req: NextRequest) {
   }
 
   // Same gate as slide-status writes: a verified team identity acting as
-  // creative, or an email in NEXT_PUBLIC_DECK_OWNER_EMAILS. Publishing is
+  // creative, or an email in DECK_OWNER_EMAILS. Publishing is
   // a deck-wide action with a big blast radius (it ships to clients), so
   // a self-declared creative on an outside account can never reach it.
   const userRecord = await getStore().getUser(deckId, session.user.email);
   if (
     !canCurate(session.user.email, userRecord?.role, {
       isVerifiedTeam: sessionIsVerifiedTeam(session),
+      isOwner: sessionIsDeckOwner(session),
     })
   ) {
     return NextResponse.json({ error: "not authorized" }, { status: 403 });
@@ -917,6 +904,7 @@ export async function queueGET(req: NextRequest) {
   if (
     !canCurate(session.user.email, userRecord?.role, {
       isVerifiedTeam: sessionIsVerifiedTeam(session),
+      isOwner: sessionIsDeckOwner(session),
     })
   ) {
     return NextResponse.json({ error: "not authorized" }, { status: 403 });
@@ -945,6 +933,7 @@ export async function queueDELETE(req: NextRequest) {
   if (
     !canCurate(session.user.email, userRecord?.role, {
       isVerifiedTeam: sessionIsVerifiedTeam(session),
+      isOwner: sessionIsDeckOwner(session),
     })
   ) {
     return NextResponse.json({ error: "not authorized" }, { status: 403 });

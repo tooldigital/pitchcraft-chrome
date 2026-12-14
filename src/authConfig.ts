@@ -1,6 +1,7 @@
 import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
-import { isDeckOwner, TEAM_DOMAIN } from "./permissions";
+import { isDeckOwner } from "./owners";
+import { TEAM_DOMAIN } from "./permissions";
 
 /**
  * NextAuth (Auth.js v5) config.
@@ -102,6 +103,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         // re-derives authority from the session, never from the client.
         (session.user as { isVerifiedTeam?: boolean }).isVerifiedTeam =
           token.isVerifiedTeam === true;
+        // Whether this viewer is on the deck's owner list, decided here on
+        // the server each time. The page gets the answer, never the list.
+        (session.user as { isDeckOwner?: boolean }).isDeckOwner = isDeckOwner(
+          typeof token.email === "string" ? token.email : session.user.email
+        );
       }
       return session;
     },
@@ -122,4 +128,14 @@ export function sessionIsVerifiedTeam(session: unknown): boolean {
   if (!session || typeof session !== "object") return false;
   const user = (session as { user?: { isVerifiedTeam?: unknown } }).user;
   return user?.isVerifiedTeam === true;
+}
+
+/**
+ * Whether the session's email is on the deck's owner list. Re-derived from
+ * the server-only list on every call; never trusts a flag on the session.
+ */
+export function sessionIsDeckOwner(session: unknown): boolean {
+  if (!session || typeof session !== "object") return false;
+  const email = (session as { user?: { email?: unknown } }).user?.email;
+  return typeof email === "string" && isDeckOwner(email);
 }

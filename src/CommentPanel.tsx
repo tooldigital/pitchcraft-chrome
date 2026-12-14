@@ -30,7 +30,7 @@ import { useCommentsForSlide, useOrphanedThreads } from "./useCommentsClient";
 import { useCurrentUser } from "./useCurrentUser";
 import { useDeckUsers } from "./useDeckUsers";
 import { useDeckId, useCommentSurface } from "./CommentsProvider";
-import { deckOwnerEmails } from "./permissions";
+import { useIsDeckOwner } from "./useIsVerifiedTeam";
 import { useQueue } from "./useQueue";
 import { QueueToggle } from "./QueueToggle";
 import { QueueBar } from "./QueueBar";
@@ -215,11 +215,12 @@ export function CommentPanel({
   // still get the picker. Producers set their role on staging before ever
   // reaching production, so they're unaffected in practice.
   const surface = useCommentSurface();
+  const viewerIsOwner = useIsDeckOwner();
   const autoAssignClient =
     surface === "production" &&
     needsRole &&
     !!currentEmail &&
-    !deckOwnerEmails().includes(currentEmail);
+    !viewerIsOwner;
 
   useEffect(() => {
     if (!autoAssignClient) return;

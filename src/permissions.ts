@@ -1,58 +1,38 @@
 /**
  * Curator gate — the "only the owner can drive this deck" check.
  *
- * Reads `NEXT_PUBLIC_DECK_OWNER_EMAILS` (comma-separated emails) and
- * locks high-trust actions to those emails. There is NO fall-open path:
- * a high-trust action is granted only to a VERIFIED TEAM IDENTITY — an
- * email in the owner allowlist, or a verified toolofna.com Google
- * account (the `isVerifiedTeam` signal, computed server-side from the
- * Google profile's `hd` + `email_verified` claims; see authConfig.ts).
- * A self-declared role is never sufficient on its own.
+ * High-trust actions are granted only to a VERIFIED TEAM IDENTITY: a deck
+ * owner, or a verified toolofna.com Google account (the `isVerifiedTeam`
+ * signal, computed server-side from the Google profile's `hd` +
+ * `email_verified` claims; see authConfig.ts). A self-declared role is
+ * never sufficient on its own. There is NO fall-open path.
  *
  * Used to gate:
  *   - Triaging comments (queued ↔ unqueued)
  *   - Compiling the queue → Claude prompt
  *   - Publishing the deck (deck.content.ts snapshot → production)
  *
- * NEXT_PUBLIC_ prefix means the value is inlined into the client bundle,
- * so both server route handlers and client components read the same
- * source of truth.
- *
- * IMPORTANT — server vs. client:
- *   - Client components pass only `{ email, role }` for *UI gating*
- *     (hiding affordances). The owner allowlist alone drives that, since
- *     `NEXT_PUBLIC_DECK_OWNER_EMAILS` is inlined into the client bundle.
- *   - Server route handlers MUST pass the verified-team signal
- *     (`{ isVerifiedTeam }`) so a verified toolofna.com creative who is
- *     not explicitly listed can still curate, while a self-assigned role
- *     on a non-team Google account can NEVER unlock these actions.
+ * Who is an owner is decided on the server only (owners.ts reads the
+ * server-only DECK_OWNER_EMAILS). This file reads no environment, so it is
+ * safe in browser code, and the owner list never reaches the page:
+ *   - Server route handlers pass `{ isVerifiedTeam, isOwner }` from
+ *     `sessionIsVerifiedTeam` / `sessionIsDeckOwner` (authConfig.ts).
+ *   - Client components pass the same two flags from the session
+ *     (`usePermissionContext`), for UI gating only. The server re-checks.
  */
 
 /** Domain whose verified Google accounts count as team by default. */
 export const TEAM_DOMAIN = "toolofna.com";
 
 /**
- * Optional server-trusted signals. `isVerifiedTeam` is true only when the
- * server has confirmed (from the OAuth profile, re-checked) that the
- * email is a verified team identity — a real toolofna.com account. Client
- * callers omit this; they rely on the owner allowlist for UI gating.
+ * Server-trusted signals. `isVerifiedTeam` is true only when the server
+ * confirmed (from the OAuth profile) that the email is a real
+ * toolofna.com account; `isOwner` only when the server found the email in
+ * the deck's owner list. Both default to false.
  */
 export interface PermissionContext {
   isVerifiedTeam?: boolean;
-}
-
-export function deckOwnerEmails(): string[] {
-  return (process.env.NEXT_PUBLIC_DECK_OWNER_EMAILS ?? "")
-    .split(",")
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-}
-
-/** True if the email is explicitly listed as a deck owner. */
-export function isDeckOwner(email: string | null | undefined): boolean {
-  if (!email) return false;
-  const owners = deckOwnerEmails();
-  return owners.length > 0 && owners.includes(email.toLowerCase());
+  isOwner?: boolean;
 }
 
 /**
@@ -81,7 +61,7 @@ export function isVerifiedTeamIdentity(
   ctx?: PermissionContext
 ): boolean {
   if (!email) return false;
-  if (isDeckOwner(email)) return true;
+  if (ctx?.isOwner === true) return true;
   return ctx?.isVerifiedTeam === true;
 }
 
@@ -92,7 +72,7 @@ export function canCurate(
 ): boolean {
   if (!email) return false;
   // Owners can always curate.
-  if (isDeckOwner(email)) return true;
+  if (ctx?.isOwner === true) return true;
   // Otherwise a verified team identity acting as creative may curate.
   // NOTE: never fall open. With no owner allowlist AND no verified-team
   // signal, this denies — a self-assigned "creative" alone never unlocks
@@ -129,7 +109,7 @@ export function canReorderSlides(
   ctx?: PermissionContext
 ): boolean {
   if (!email) return false;
-  if (isDeckOwner(email)) return true;
+  if (ctx?.isOwner === true) return true;
   return (
     isVerifiedTeamIdentity(email, ctx) &&
     (role === "creative" || role === "producer")

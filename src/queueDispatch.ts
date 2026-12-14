@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth, sessionIsVerifiedTeam } from "./authConfig";
+import { auth, sessionIsDeckOwner, sessionIsVerifiedTeam } from "./authConfig";
 import { canCurate } from "./permissions";
 import { getStore } from "./store";
 import { isValidDeckId, resolveDeckBaseUrl } from "./routeHandlers";
@@ -119,6 +119,7 @@ export async function queueDispatchPOST(req: NextRequest) {
   if (
     !canCurate(session.user.email, userRecord?.role, {
       isVerifiedTeam: sessionIsVerifiedTeam(session),
+      isOwner: sessionIsDeckOwner(session),
     })
   ) {
     return NextResponse.json({ error: "not authorized" }, { status: 403 });

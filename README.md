@@ -105,7 +105,11 @@ AUTH_SECRET=<random base64>
 AUTH_GOOGLE_ID=<from google cloud console>
 AUTH_GOOGLE_SECRET=<from google cloud console>
 AUTH_URL=http://localhost:3000
+NEXT_PUBLIC_DECK_ID=<deck slug>          # required in production: unset, every comments route refuses
+DECK_OWNER_EMAILS=<owner emails, comma-separated>   # server-only
 ```
+
+`DECK_OWNER_EMAILS` replaced `NEXT_PUBLIC_DECK_OWNER_EMAILS` in 0.25.0. The old name still works on the server during migration and logs a deprecation warning; rename it, because a `NEXT_PUBLIC_` value is inlined into browser code. Components learn whether the viewer is an owner from the session (`useIsDeckOwner`, `usePermissionContext`); server code uses `sessionIsDeckOwner(session)` from `./server`, or `isDeckOwner` from `./owners` in middleware.
 
 Generate a secret:
 ```sh

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useCurrentUser } from "./useCurrentUser";
-import { useIsVerifiedTeam } from "./useIsVerifiedTeam";
+import { useIsDeckOwner, useIsVerifiedTeam } from "./useIsVerifiedTeam";
 import { canCurate } from "./permissions";
 import type { Comment } from "./types";
 
@@ -35,9 +35,10 @@ interface QueueToggleProps {
 export function QueueToggle({ comment, onToggle }: QueueToggleProps) {
   const { user } = useCurrentUser();
   const isVerifiedTeam = useIsVerifiedTeam();
+  const isOwner = useIsDeckOwner();
   const [pending, setPending] = useState(false);
 
-  if (!user || !canCurate(user.email, user.role, { isVerifiedTeam }))
+  if (!user || !canCurate(user.email, user.role, { isVerifiedTeam, isOwner }))
     return null;
 
   // Replies don't need their own checkbox — the root thread is what

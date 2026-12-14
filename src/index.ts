@@ -28,7 +28,6 @@ export {
 
 export { useCurrentUser } from "./useCurrentUser";
 export { useDeckUsers } from "./useDeckUsers";
-export { useIsVerifiedTeam } from "./useIsVerifiedTeam";
 export { colorForAuthor, tintForAuthor, AUTHOR_PALETTE } from "./authorColor";
 
 // Visual tokens — shared with host chrome (e.g. an ExportPdfButton
@@ -79,13 +78,14 @@ export {
   canCurate,
   canEditSlideStatus,
   canReorderSlides,
-  deckOwnerEmails,
-  isDeckOwner,
   isTeamDomainEmail,
   isVerifiedTeamIdentity,
   TEAM_DOMAIN,
 } from "./permissions";
 export type { PermissionContext } from "./permissions";
+// The owner list is server-only (DECK_OWNER_EMAILS, see ./server). The page
+// only learns whether the viewer is an owner, from the session.
+export { useIsDeckOwner, useIsVerifiedTeam, usePermissionContext } from "./useIsVerifiedTeam";
 
 // Types
 export type {

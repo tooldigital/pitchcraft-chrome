@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { usePublish } from "./usePublish";
 import { useCurrentUser } from "./useCurrentUser";
-import { useIsVerifiedTeam } from "./useIsVerifiedTeam";
+import { useIsDeckOwner, useIsVerifiedTeam } from "./useIsVerifiedTeam";
 import { canCurate } from "./permissions";
 import { CHROME_DOCK_ITEM_PRIMARY } from "./surfaceTokens";
 import { CHROME_DURATION, CHROME_EASE } from "./motion";
@@ -56,7 +56,7 @@ interface PublishButtonProps {
  * production view.
  *
  * Permission: same gate as slide-status writes (creative role + email
- * in the NEXT_PUBLIC_DECK_OWNER_EMAILS allowlist). Returns null for
+ * in the DECK_OWNER_EMAILS allowlist). Returns null for
  * everyone else, so the button simply doesn't exist in the DOM for
  * producers/clients.
  *
@@ -72,6 +72,7 @@ export function PublishButton({
 }: PublishButtonProps) {
   const { user } = useCurrentUser();
   const isVerifiedTeam = useIsVerifiedTeam();
+  const isOwner = useIsDeckOwner();
   const { lastPublished, isPublishing, error, publish } = usePublish();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [justPublished, setJustPublished] = useState(false);
@@ -84,7 +85,7 @@ export function PublishButton({
     return () => clearTimeout(t);
   }, [justPublished]);
 
-  if (!user || !canCurate(user.email, user.role, { isVerifiedTeam }))
+  if (!user || !canCurate(user.email, user.role, { isVerifiedTeam, isOwner }))
     return null;
 
   const onConfirm = async () => {

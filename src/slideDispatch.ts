@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth, sessionIsVerifiedTeam } from "./authConfig";
+import { auth, sessionIsDeckOwner, sessionIsVerifiedTeam } from "./authConfig";
 import { canCurate } from "./permissions";
 import { getStore } from "./store";
 import { isValidDeckId } from "./routeHandlers";
@@ -134,6 +134,7 @@ async function guardSlideMutation(
   if (
     !canCurate(session.user.email, userRecord?.role, {
       isVerifiedTeam: sessionIsVerifiedTeam(session),
+      isOwner: sessionIsDeckOwner(session),
     })
   ) {
     return {

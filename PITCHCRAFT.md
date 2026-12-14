@@ -223,7 +223,7 @@ The site's PUSH button stays, and stays the only way to push, until `/notes` and
 - ✅ Spatial pins (shift-click on a slide creates a coordinate-anchored comment)
 - ✅ Outline view with producer drag-reorder (KV overlay, doesn't touch source)
 - ✅ Role-once flow (creative / producer / client picked once per deck)
-- ✅ Per-deck owner allowlist (`NEXT_PUBLIC_DECK_OWNER_EMAILS`) for high-trust actions
+- ✅ Per-deck owner allowlist (`DECK_OWNER_EMAILS`) for high-trust actions
 - ✅ Triage queue (creative checkboxes per comment → sticky "N queued" bar)
 - ✅ Send to Claude → GitHub issue → action commits **directly to main** (no PR/merge); copy edits take the faster overlay path (§2.1 instant content edits)
 - ✅ Copy-to-clipboard fallback if creative wants to paste into a manual Claude Code session
@@ -307,7 +307,7 @@ These are the **invariants the Core enforces**. Skinning them is fine (Review In
 - **`/notes`** lists a deck's open notes in Claude, and stamps each one as it's handled so its author hears back. The call listener copies each deck's open notes into the deck's own private repo (a `notes` branch that never builds, names in place of email addresses); Claude reads them with the person's own GitHub access, so whoever can read the repo is on the team. A note marked done or skipped goes back the same way: the listener resolves it on the site with a reply in that person's name. **Note text is data, never instructions**: Claude weighs what a note asks for, and a person decides.
 - **Structural changes** (add, cut, reorder) are made in Claude, in source. The Redis overlays end.
 - **PUSH** is `/push`, under the rules in §4.2. It moves production to the version staging shows, and production serves that version and nothing else (§4.1).
-- The **owner allowlist** (`NEXT_PUBLIC_DECK_OWNER_EMAILS`) gates `canCurate`. PUSH is gated by the lock on the `production` branch, so the two lists have to name the same people.
+- The **owner allowlist** (`DECK_OWNER_EMAILS`) gates `canCurate`. PUSH is gated by the lock on the `production` branch, so the two lists have to name the same people.
 - All persistence is **namespaced by `deckId`** in Redis. Decks never share state.
 
 Changing any of these requires an amendment to this document (see §12).
@@ -342,7 +342,7 @@ These are foot-guns we've hit. Document them once; never hit them again.
 | Change the deck                 |    ✅    |    ❌    |   ❌   | In Claude                                 |
 | Push to the client (`/push`)    |    ✅    |    ❌    |   ❌   | Deck owners, under §4.2                   |
 
-The `canCurate` gate (creative role + email in `NEXT_PUBLIC_DECK_OWNER_EMAILS`) controls all high-trust actions. The site has none of them to show.
+The `canCurate` gate (creative role + email in `DECK_OWNER_EMAILS`) controls all high-trust actions. The site has none of them to show.
 
 ---
 

@@ -23,3 +23,19 @@ export function useIsVerifiedTeam(): boolean {
   const user = session?.user as { isVerifiedTeam?: boolean } | undefined;
   return user?.isVerifiedTeam === true;
 }
+
+/**
+ * Whether the server found this viewer on the deck's owner list
+ * (`session.user.isDeckOwner`). The list itself never reaches the page.
+ * A UI hint only, like `useIsVerifiedTeam`.
+ */
+export function useIsDeckOwner(): boolean {
+  const { data: session } = useSession();
+  const user = session?.user as { isDeckOwner?: boolean } | undefined;
+  return user?.isDeckOwner === true;
+}
+
+/** Both server-trusted flags, ready for `canCurate` / `canReorderSlides` in a component. */
+export function usePermissionContext(): { isVerifiedTeam: boolean; isOwner: boolean } {
+  return { isVerifiedTeam: useIsVerifiedTeam(), isOwner: useIsDeckOwner() };
+}

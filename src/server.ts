@@ -22,7 +22,18 @@
  */
 
 // NextAuth — server-side handlers and auth() helper.
-export { handlers as authHandlers, auth, signIn, signOut } from "./authConfig";
+export {
+  handlers as authHandlers,
+  auth,
+  signIn,
+  signOut,
+  sessionIsDeckOwner,
+  sessionIsVerifiedTeam,
+} from "./authConfig";
+
+// The deck owner list (DECK_OWNER_EMAILS). Server-only; also at
+// "@toolofna/pitchcraft-chrome/owners" for middleware, which can't load the rest.
+export { deckOwnerEmails, isDeckOwner } from "./owners";
 
 // Route handlers the deck exports through `app/api/comments/*`.
 export {
