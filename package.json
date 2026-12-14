@@ -1,7 +1,10 @@
 {
-  "name": "@toolofna/pitchcraft-chrome",
+  "name": "@tooldigital/pitchcraft-chrome",
   "version": "0.25.0",
-  "description": "Pitchcraft's editorial chrome \u2014 comments, pins, status overlay, mention typeahead, surface tokens, motion language. Drop into any Pitchcraft deck or Next.js host that wants the same review/edit experience.",
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "description": "Pitchcraft's editorial chrome — comments, pins, status overlay, mention typeahead, surface tokens, motion language. Drop into any Pitchcraft deck or Next.js host that wants the same review/edit experience.",
   "private": false,
   "main": "./src/index.ts",
   "types": "./src/index.ts",

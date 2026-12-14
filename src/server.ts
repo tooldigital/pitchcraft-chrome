@@ -1,5 +1,5 @@
 /**
- * Server-only exports of @toolofna/pitchcraft-chrome.
+ * Server-only exports of @tooldigital/pitchcraft-chrome.
  *
  * Anything in here either uses Node-only APIs (ioredis, net sockets)
  * or wraps server-side logic (NextAuth handlers, route handlers that
@@ -11,14 +11,14 @@
  *     export {
  *       commentsGET as GET, commentsPOST as POST,
  *       commentsPATCH as PATCH, commentsDELETE as DELETE,
- *     } from "@toolofna/pitchcraft-chrome/server";
+ *     } from "@tooldigital/pitchcraft-chrome/server";
  *
  *   app/api/auth/[...nextauth]/route.ts:
  *     export { authHandlers as GET, authHandlers as POST } from
- *       "@toolofna/pitchcraft-chrome/server";
+ *       "@tooldigital/pitchcraft-chrome/server";
  *
  *   app/page.tsx (server component):
- *     import { getStore } from "@toolofna/pitchcraft-chrome/server";
+ *     import { getStore } from "@tooldigital/pitchcraft-chrome/server";
  */
 
 // NextAuth — server-side handlers and auth() helper.
@@ -32,7 +32,7 @@ export {
 } from "./authConfig";
 
 // The deck owner list (DECK_OWNER_EMAILS). Server-only; also at
-// "@toolofna/pitchcraft-chrome/owners" for middleware, which can't load the rest.
+// "@tooldigital/pitchcraft-chrome/owners" for middleware, which can't load the rest.
 export { deckOwnerEmails, isDeckOwner } from "./owners";
 
 // Route handlers the deck exports through `app/api/comments/*`.

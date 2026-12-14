@@ -49,7 +49,7 @@ The visible surface that producers, clients, and creatives use to leave feedback
 
 This is the surface the Finisher polishes for **cross-deck consistency** — smooth, legible, identical from deck to deck. It's also what makes a Pitchcraft deck recognizable as a Pitchcraft deck.
 
-Owned by: **the chrome package** (`@toolofna/pitchcraft-chrome`).
+Owned by: **the chrome package** (`@tooldigital/pitchcraft-chrome`).
 
 Lives in: `CommentPanel`, `CommentBadge`, `CommentsProvider`, `SlidePinLayer`, `MentionableTextarea`, `OutlineView` (read-only), surface tokens, motion language.
 
@@ -134,8 +134,8 @@ Anything in this list should be **actively refused** unless we formally amend th
 ### 3.2 Chrome's hard rule: two entry points
 
 ```
-@toolofna/pitchcraft-chrome           client-safe (React, hooks, tokens)
-@toolofna/pitchcraft-chrome/server    Node-only (ioredis, NextAuth, route handlers)
+@tooldigital/pitchcraft-chrome           client-safe (React, hooks, tokens)
+@tooldigital/pitchcraft-chrome/server    Node-only (ioredis, NextAuth, route handlers)
 ```
 
 If `getStore` or any ioredis-dependent symbol ever leaks into the client barrel, Webpack tries bundling `net` for the browser and the build dies. The split is load-bearing — don't merge them.

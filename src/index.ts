@@ -1,5 +1,5 @@
 /**
- * Public CLIENT-SAFE surface of @toolofna/pitchcraft-chrome.
+ * Public CLIENT-SAFE surface of @tooldigital/pitchcraft-chrome.
  *
  * Host code in client components / shared modules should import from
  * here. Server-only entries (route handlers, the Redis-backed store,

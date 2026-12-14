@@ -1,0 +1,35 @@
+# DON'T RUN THIS WHILE THE REPO IS PUBLIC.
+# A package published from a public repo's Actions is linked to that repo and
+# comes out public, and a public package can never be made private again.
+# Until the repo is private, publish by hand (see README, "Publishing").
+
+name: publish
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Refuse while the repo is public
+        if: ${{ !github.event.repository.private }}
+        run: |
+          echo "pitchcraft-chrome is public; publishing from here would make the package public for good."
+          exit 1
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://npm.pkg.github.com
+          scope: "@tooldigital"
+      - run: npm install -g npm@10
+      - run: npm ci
+      - run: npx vitest run
+      - run: npm publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

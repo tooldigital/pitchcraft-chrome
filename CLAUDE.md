@@ -26,14 +26,14 @@ What this package does *not* own: Deck Skin (slides, slide types, deck typograph
 
 The package exposes two import paths and the split is **load-bearing** — don't merge them:
 
-- **`@toolofna/pitchcraft-chrome`** (the default barrel, `src/index.ts`) — client-safe. React components, hooks, tokens, permissions, types, pure helpers. Anything a client component or shared module can import.
-- **`@toolofna/pitchcraft-chrome/server`** (the server-only barrel, `src/server.ts`) — `getStore`, all route handlers, NextAuth helpers (`authHandlers`, `auth`, `signIn`, `signOut`). Anything that uses Node-only APIs (`ioredis` → `net` socket).
+- **`@tooldigital/pitchcraft-chrome`** (the default barrel, `src/index.ts`) — client-safe. React components, hooks, tokens, permissions, types, pure helpers. Anything a client component or shared module can import.
+- **`@tooldigital/pitchcraft-chrome/server`** (the server-only barrel, `src/server.ts`) — `getStore`, all route handlers, NextAuth helpers (`authHandlers`, `auth`, `signIn`, `signOut`). Anything that uses Node-only APIs (`ioredis` → `net` socket).
 
-Why this split exists: the data store uses `ioredis`, which depends on Node's `net` module. If `getStore` ever gets re-exported from the main barrel, *any* client component that imports from `@toolofna/pitchcraft-chrome` causes Webpack to try bundling `ioredis` for the browser, which fails ("Module not found: Can't resolve 'net'"). The split is the boundary that prevents that leak.
+Why this split exists: the data store uses `ioredis`, which depends on Node's `net` module. If `getStore` ever gets re-exported from the main barrel, *any* client component that imports from `@tooldigital/pitchcraft-chrome` causes Webpack to try bundling `ioredis` for the browser, which fails ("Module not found: Can't resolve 'net'"). The split is the boundary that prevents that leak.
 
 When wiring host code:
-- `app/page.tsx`, route handlers, anything server-side → `from "@toolofna/pitchcraft-chrome/server"`
-- Client components, deck composition, slide pills → `from "@toolofna/pitchcraft-chrome"`
+- `app/page.tsx`, route handlers, anything server-side → `from "@tooldigital/pitchcraft-chrome/server"`
+- Client components, deck composition, slide pills → `from "@tooldigital/pitchcraft-chrome"`
 - Files that need both (e.g. an API route using `getStore` + `canEditSlideStatus`) → two imports, one from each path
 
 ## Design rules (the things this chrome enforces)
@@ -70,7 +70,7 @@ When wiring host code:
 
 ## Versioning
 
-Bump `version` in `package.json` when changing the public API (additions are minor, breaks are major). Patch version for visual fixes that don't change the surface. Decks pull updates via `npm update @toolofna/pitchcraft-chrome`.
+Bump `version` in `package.json` when changing the public API (additions are minor, breaks are major). Patch version for visual fixes that don't change the surface. Decks pull updates via `npm update @tooldigital/pitchcraft-chrome`. Publishing (and why package.json has no `repository` field while this repo is public): README, "Publishing".
 
 ## Working in here
 

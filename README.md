@@ -31,6 +31,16 @@ Two implementations, picked at runtime in [store.ts](./store.ts):
 
 Keys are namespaced by deckId so multiple decks can share one KV.
 
+## Publishing
+
+The package is `@tooldigital/pitchcraft-chrome` on GitHub Packages (`publishConfig` in package.json), private to the tooldigital org. 2.0 projects install it from there with `NODE_AUTH_TOKEN` (read:packages); older decks keep their git install.
+
+**This repo is public, so:**
+
+- package.json has no `repository` field. It would link the package to this public repo, and a package linked to a public repo comes out public. A public package can't be made private again.
+- `.github/workflows/publish.yml` runs only by hand and refuses while the repo is public.
+- Until the repo is private, publish from a machine: `NODE_AUTH_TOKEN=$(gh auth token) npm publish` (needs write:packages). Then check that the package's visibility is still private.
+
 ## Drop into a new deck
 
 ### 1. Copy the folder
