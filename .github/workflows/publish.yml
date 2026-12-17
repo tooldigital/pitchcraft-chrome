@@ -21,8 +21,8 @@ jobs:
         run: |
           echo "pitchcraft-chrome is public; publishing from here would make the package public for good."
           exit 1
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           registry-url: https://npm.pkg.github.com
