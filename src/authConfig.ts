@@ -1,6 +1,8 @@
 import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
+import Credentials from "next-auth/providers/credentials";
 import { isDeckOwner } from "./owners";
+import { DEV_SIGNIN_ID, devSignInEnabled, devSignInUser } from "./devSignIn";
 import { TEAM_DOMAIN } from "./permissions";
 
 /**
@@ -60,6 +62,17 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       clientId: process.env.AUTH_GOOGLE_ID,
       clientSecret: process.env.AUTH_GOOGLE_SECRET,
     }),
+    // Local development only (devSignIn.ts): never registered in a built deck.
+    ...(devSignInEnabled()
+      ? [
+          Credentials({
+            id: DEV_SIGNIN_ID,
+            name: "Dev sign-in (localhost)",
+            credentials: { email: { label: "Email", type: "email" }, name: { label: "Name", type: "text" } },
+            authorize: async (input, request) => devSignInUser(input ?? {}, request.headers.get("host")),
+          }),
+        ]
+      : []),
   ],
   session: {
     strategy: "jwt",
@@ -72,7 +85,16 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     async signIn() {
       return true;
     },
-    async jwt({ token, profile }) {
+    async jwt({ token, profile, account, user }) {
+      // A dev sign-in has no Google profile: the same team rule from the email alone, never verified.
+      if (account?.provider === DEV_SIGNIN_ID && user?.email) {
+        const email = user.email.toLowerCase();
+        token.email = email;
+        token.name = user.name ?? email;
+        token.isVerifiedTeam = isDeckOwner(email) || email.endsWith(`@${TEAM_DOMAIN}`);
+        token.emailVerified = false;
+        return token;
+      }
       // Persist Google profile email + image on the JWT so we don't
       // need to re-fetch on every request.
       if (profile) {
