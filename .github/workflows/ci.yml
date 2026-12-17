@@ -20,7 +20,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
       - run: npm install -g npm@10
       # .npmrc keeps the peers (next-auth, react) out, so this installs only vitest and types.
       - run: npm ci
