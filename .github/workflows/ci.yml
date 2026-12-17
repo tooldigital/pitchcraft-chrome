@@ -1,0 +1,36 @@
+name: ci
+
+# Checks every PR into 2.0. The repo is public, so this uses no secrets and a read-only token:
+# pull_request (never pull_request_target) gives a fork's PR no access to anything.
+on:
+  pull_request:
+    branches: ["2.0"]
+  push:
+    branches: ["2.0"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm install -g npm@10
+      # .npmrc keeps the peers (next-auth, react) out, so this installs only vitest and types.
+      - run: npm ci
+      - run: npx vitest run
+      # The full typecheck needs the peers; it runs in the template (npm run typecheck -w @project/deck).
+      - name: The package ships its source and docs only
+        run: |
+          npm pack --dry-run --json > pack.json
+          node -e '
+            const files = require("./pack.json")[0].files.map((f) => f.path);
+            const bad = files.filter((f) => !/^(src\/|README\.md$|CLAUDE\.md$|package\.json$)/.test(f));
+            if (bad.length) { console.error("unexpected files in the package:", bad); process.exit(1); }
+            console.log(files.length + " files, all expected");'
