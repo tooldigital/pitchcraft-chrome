@@ -1584,6 +1584,12 @@ function SignInPrompt() {
         <GoogleMark />
         Sign in with Google
       </button>
+      {/* Local development only; the server refuses it anywhere else (devSignIn.ts). */}
+      {process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_PITCHCRAFT_DEV_SIGNIN === "1" && (
+        <button type="button" onClick={() => signIn("pitchcraft-dev-signin")} className="self-start text-[12px] text-[#666] underline">
+          Dev sign-in (localhost)
+        </button>
+      )}
     </div>
   );
 }
